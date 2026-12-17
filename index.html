@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gustav DeMars: GIS and journalism</title>
+  <style>
+    :root {
+      --bg: #faf9f6;
+      --surface: #ffffff;
+      --text: #1c1b18;
+      --muted: #5c5850;
+      --border: #e2dfd7;
+      --accent: #1d4e4a;
+      --accent-hover: #143835;
+      --accent-soft: #e6efee;
+      --radius: 10px;
+      --shadow: 0 2px 10px rgba(28, 27, 24, 0.05);
+      --shadow-hover: 0 10px 24px rgba(28, 27, 24, 0.1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    /* Split layout: 1/3 left sidebar, 2/3 right main content */
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr 2fr;
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      padding: 3rem 2.5rem;
+      background-color: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 2rem;
+    }
+
+    .profile {
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    .headshot-wrap {
+      width: 148px;
+      height: 148px;
+      border-radius: 50%;
+      overflow: hidden;
+      background-color: var(--accent);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.5rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      border: 3px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .headshot-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center top;
+      display: block;
+    }
+
+    .name {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 2rem;
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+    }
+
+    .bio {
+      font-size: 0.98rem;
+      color: var(--muted);
+    }
+
+    .contact {
+      padding-top: 1.5rem;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .contact-label {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .contact a {
+      font-size: 0.95rem;
+      font-weight: 500;
+      color: var(--accent);
+      word-break: break-word;
+    }
+
+    .contact a:hover {
+      text-decoration: underline;
+    }
+
+    /* Right column: Work samples */
+    .content {
+      padding: 3rem 3.5rem;
+      max-width: 1120px;
+      width: 100%;
+    }
+
+    .content-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 2rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .section-title {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 1.5rem;
+      font-weight: 700;
+    }
+
+    .filters {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .filter-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      padding: 0.45rem 1rem;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.2s, color 0.2s, border-color 0.2s;
+    }
+
+    .filter-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .filter-btn.active {
+      background-color: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1.75rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow);
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .card:hover {
+      transform: translateY(-3px);
+      box-shadow: var(--shadow-hover);
+      border-color: #c9c4b8;
+    }
+
+    .card.hidden {
+      display: none;
+    }
+
+    .card.placeholder {
+      border-style: dashed;
+      background: transparent;
+      box-shadow: none;
+      cursor: default;
+    }
+
+    .card.placeholder:hover {
+      transform: none;
+      box-shadow: none;
+      border-color: var(--border);
+    }
+
+    .thumb {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background-color: var(--accent-soft);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .thumb img {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .thumb-fallback {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      color: var(--accent);
+      font-size: 0.85rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      z-index: 1;
+      padding: 1rem;
+      text-align: center;
+    }
+
+    .thumb-fallback svg {
+      width: 32px;
+      height: 32px;
+      opacity: 0.7;
+    }
+
+    .card-body {
+      padding: 1.25rem 1.35rem 1.4rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      flex: 1;
+    }
+
+    .tag-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .tag {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+      background-color: var(--accent-soft);
+      padding: 0.2rem 0.55rem;
+      border-radius: 4px;
+    }
+
+    .source {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .card-title {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 1.18rem;
+      line-height: 1.3;
+      color: var(--text);
+    }
+
+    .card-desc {
+      font-size: 0.92rem;
+      color: var(--muted);
+    }
+
+    .card-footer {
+      margin-top: auto;
+      padding-top: 0.75rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--accent);
+    }
+
+    /* Dialogue Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(20, 20, 18, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1.25rem;
+      z-index: 1000;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--surface);
+      border-radius: 12px;
+      max-width: 440px;
+      width: 100%;
+      padding: 2rem;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.2);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 1.1rem;
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 1rem;
+      right: 1rem;
+      background: none;
+      border: none;
+      font-size: 1.4rem;
+      line-height: 1;
+      color: var(--muted);
+      cursor: pointer;
+      padding: 0.25rem 0.5rem;
+      border-radius: 6px;
+    }
+
+    .modal-close:hover {
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .modal h3 {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 1.35rem;
+      line-height: 1.25;
+      padding-right: 1.5rem;
+    }
+
+    .modal p {
+      font-size: 0.94rem;
+      color: var(--muted);
+    }
+
+    .modal-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 0.7rem;
+      margin-top: 0.25rem;
+    }
+
+    .btn-primary,
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.75rem 1.2rem;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      transition: background-color 0.2s, border-color 0.2s;
+    }
+
+    .btn-primary {
+      background-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background-color: var(--accent-hover);
+    }
+
+    .btn-secondary {
+      background-color: var(--surface);
+      color: var(--accent);
+      border: 1.5px solid var(--accent);
+    }
+
+    .btn-secondary:hover {
+      background-color: var(--accent-soft);
+    }
+
+    @media (max-width: 960px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+
+      .sidebar {
+        position: static;
+        height: auto;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+        padding: 2rem 1.5rem;
+      }
+
+      .content {
+        padding: 2rem 1.5rem;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <!-- Left Third: Name, Headshot, Bio & Contact -->
+    <aside class="sidebar">
+      <div class="profile">
+        <div class="headshot-wrap" id="headshotWrap">
+          <img
+            src="HubbardPressPassPhoto (1).jpg"
+            alt="Gustav DeMars"
+            onerror="this.style.display='none'; this.parentElement.textContent='GD';"
+          />
+        </div>
+        <h1 class="name">Gustav DeMars</h1>
+        <p class="bio">
+          Gustav DeMars is a Minneapolis-based multimedia journalist and a first-year student in the University of Minnesota’s Master of Geographic Information Science (MGIS) program, where he is learning to pair his reporting with interactive maps and spatial data analysis. He builds impactful stories using his skills in reporting, writing, video, graphic design and more.
+        </p>
+      </div>
+
+      <div class="contact">
+        <span class="contact-label">Contact</span>
+        <a href="mailto:gustavjdemars@gmail.com">gustavjdemars@gmail.com</a>
+      </div>
+    </aside>
+
+    <!-- Right Two-Thirds: Projects -->
+    <main class="content">
+      <div class="content-header">
+        <h2 class="section-title">Projects</h2>
+        <div class="filters" role="tablist" aria-label="Filter projects">
+          <button class="filter-btn active" data-filter="all" type="button">All</button>
+          <button class="filter-btn" data-filter="gis" type="button">GIS</button>
+          <button class="filter-btn" data-filter="journalism" type="button">Journalism</button>
+        </div>
+      </div>
+
+      <section class="grid" id="projectGrid">
+        <!-- Project 1: Ivy Falls -->
+        <a
+          class="card"
+          data-category="gis"
+          href="https://gustavjdemars-rgb.github.io/?project=ivy-falls"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <div class="thumb">
+            <img
+              src="images/ivy-falls.jpg"
+              alt="The Twin Cities' Hidden Waterfall"
+              onerror="this.style.display='none';"
+            />
+            <div class="thumb-fallback">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon><line x1="8" y1="2" x2="8" y2="18"></line><line x1="16" y1="6" x2="16" y2="22"></line></svg>
+              <span>GIS Project</span>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="tag-row">
+              <span class="tag">GIS</span>
+              <span class="source">Interactive Map</span>
+            </div>
+            <h3 class="card-title">The Twin Cities' Hidden Waterfall</h3>
+            <p class="card-desc">A spatial storytelling project exploring Ivy Falls and its surrounding Twin Cities geography.</p>
+            <span class="card-footer">View project &rarr;</span>
+          </div>
+        </a>
+
+        <!-- Project 2: Minneapolis Tap Water -->
+        <a
+          class="card"
+          data-category="journalism"
+          href="https://sahanjournal.com/health/minneapolis-tap-water-distrust-among-immigrants-communities-of-color/"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <div class="thumb">
+            <img
+              src="images/tap-water.jpg"
+              alt="Minneapolis tap water distrust among immigrants and communities of color"
+              onerror="this.style.display='none';"
+            />
+            <div class="thumb-fallback">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path></svg>
+              <span>Sahan Journal</span>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="tag-row">
+              <span class="tag">Journalism</span>
+              <span class="source">Sahan Journal</span>
+            </div>
+            <h3 class="card-title">Minneapolis tap water distrust among immigrants, communities of color</h3>
+            <p class="card-desc">Reporting on why many Minneapolis residents turn to bottled water despite city water quality testing.</p>
+            <span class="card-footer">Read story &rarr;</span>
+          </div>
+        </a>
+
+        <!-- Project 3: UMN ChatGPT -->
+        <a
+          class="card"
+          data-category="journalism"
+          href="https://mndaily.com/editors-picks/a-look-into-what-the-university-knows-about-cheating-with-chatgpt/07/14/2023/"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <div class="thumb">
+            <img
+              src="images/chatgpt-umn.jpg"
+              alt="A look into what UMN knows about cheating with ChatGPT"
+              onerror="this.style.display='none';"
+            />
+            <div class="thumb-fallback">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+              <span>The Minnesota Daily</span>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="tag-row">
+              <span class="tag">Journalism</span>
+              <span class="source">The Minnesota Daily</span>
+            </div>
+            <h3 class="card-title">A look into what UMN knows about cheating with ChatGPT</h3>
+            <p class="card-desc">University records and interviews examining how the University of Minnesota responded to AI cheating after ChatGPT launched.</p>
+            <span class="card-footer">Read story &rarr;</span>
+          </div>
+        </a>
+
+        <!-- Project 4: Hmong Translation (opens dialogue menu) -->
+        <button
+          class="card"
+          data-category="journalism"
+          id="hmongCard"
+          type="button"
+          aria-haspopup="dialog"
+          aria-controls="hmongModal"
+        >
+          <div class="thumb">
+            <img
+              src="images/hmong-translation.jpg"
+              alt="Hmong translation at the Minnesota Department of Human Services"
+              onerror="this.style.display='none';"
+            />
+            <div class="thumb-fallback">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>
+              <span>Sahan Journal &bull; MPR News</span>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="tag-row">
+              <span class="tag">Journalism</span>
+              <span class="source">Sahan Journal / MPR News</span>
+            </div>
+            <h3 class="card-title">State agency messaging in Hmong gets lost in translation</h3>
+            <p class="card-desc">Investigation into Hmong translation errors in Minnesota Department of Human Services communications.</p>
+            <span class="card-footer">Read or listen &rarr;</span>
+          </div>
+        </button>
+
+        <!-- Placeholder 1 -->
+        <article class="card placeholder" data-category="placeholder">
+          <div class="thumb">
+            <div class="thumb-fallback">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+              <span>Placeholder 1</span>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="tag-row">
+              <span class="tag">Upcoming</span>
+            </div>
+            <h3 class="card-title">Upcoming Project</h3>
+            <p class="card-desc">Reserved space for future GIS analysis or journalism work.</p>
+          </div>
+        </article>
+
+        <!-- Placeholder 2 -->
+        <article class="card placeholder" data-category="placeholder">
+          <div class="thumb">
+            <div class="thumb-fallback">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+              <span>Placeholder 2</span>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="tag-row">
+              <span class="tag">Upcoming</span>
+            </div>
+            <h3 class="card-title">Upcoming Project</h3>
+            <p class="card-desc">Reserved space for future GIS analysis or journalism work.</p>
+          </div>
+        </article>
+      </section>
+    </main>
+  </div>
+
+  <!-- Hmong Translation Dialogue Menu -->
+  <div class="modal-backdrop" id="hmongModal" role="dialog" aria-modal="true" aria-labelledby="hmongModalTitle">
+    <div class="modal">
+      <button class="modal-close" id="closeModalBtn" type="button" aria-label="Close">&times;</button>
+      <h3 id="hmongModalTitle">State agency messaging in Hmong gets lost in translation</h3>
+      <p>Choose whether to read the written investigation on Sahan Journal or listen to the radio segment on MPR News.</p>
+      <div class="modal-actions">
+        <a
+          class="btn-primary"
+          href="https://sahanjournal.com/health/hmong-translation-minnesota-department-of-human-services/"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Read the story
+        </a>
+        <a
+          class="btn-secondary"
+          href="https://www.mprnews.org/episode/2024/03/19/state-agency-messaging-in-hmong-gets-lost-in-translation"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Radio appearance
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Category filtering
+    const filterButtons = document.querySelectorAll('.filter-btn');
+    const cards = document.querySelectorAll('#projectGrid .card');
+
+    filterButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        filterButtons.forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        const filter = btn.dataset.filter;
+
+        cards.forEach((card) => {
+          const cat = card.dataset.category;
+          if (filter === 'all' || cat === filter) {
+            card.classList.remove('hidden');
+          } else {
+            card.classList.add('hidden');
+          }
+        });
+      });
+    });
+
+    // Hmong translation modal logic
+    const hmongCard = document.getElementById('hmongCard');
+    const hmongModal = document.getElementById('hmongModal');
+    const closeModalBtn = document.getElementById('closeModalBtn');
+
+    function openModal() {
+      hmongModal.classList.add('open');
+      closeModalBtn.focus();
+    }
+
+    function closeModal() {
+      hmongModal.classList.remove('open');
+      hmongCard.focus();
+    }
+
+    hmongCard.addEventListener('click', openModal);
+    closeModalBtn.addEventListener('click', closeModal);
+
+    hmongModal.addEventListener('click', (e) => {
+      if (e.target === hmongModal) {
+        closeModal();
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && hmongModal.classList.contains('open')) {
+        closeModal();
+      }
+    });
+  </script>
+</body>
+</html>
